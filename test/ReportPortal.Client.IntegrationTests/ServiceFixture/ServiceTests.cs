@@ -14,6 +14,9 @@ namespace ReportPortal.Client.IntegrationTests.ServiceFixture
         [InlineData("http://rp.epam.com/API/v1", "http://rp.epam.com/API/")]
         [InlineData("http://rp.epam.com/sub/API/v1", "http://rp.epam.com/sub/API/")]
         [InlineData("http://rp.epam.com/sub/API/v1/", "http://rp.epam.com/sub/API/")]
+        [InlineData("http://rp.epam.com/sub/v1", "http://rp.epam.com/sub/v1/api/")]
+        [InlineData("http://rp.epam.com/sub/v1/", "http://rp.epam.com/sub/v1/api/")]
+        [InlineData("http://rp.epam.com/sub/v1/api/v1", "http://rp.epam.com/sub/v1/api/")]
         public void ShouldAutomaticallyAppendApiPostfix(string url, string expectedUrl)
         {
             Assert.Equal(expectedUrl, new Uri(url).Normalize().ToString());
