@@ -18,11 +18,12 @@ namespace ReportPortal.Client.Extensions
 
             for (int i = 0; i < uri.Segments.Length; i++)
             {
-                if (!uri.Segments[i].Equals("v1/", StringComparison.OrdinalIgnoreCase) &&
-                    !uri.Segments[i].Equals("v1", StringComparison.OrdinalIgnoreCase))
-                {
+                bool isV1 = uri.Segments[i].Equals("v1/", StringComparison.OrdinalIgnoreCase) ||
+                            uri.Segments[i].Equals("v1", StringComparison.OrdinalIgnoreCase);
+                bool precededByApi = i > 0 && uri.Segments[i - 1].Equals("api/", StringComparison.OrdinalIgnoreCase);
+
+                if (!(isV1 && precededByApi))
                     normalizedUriString += uri.Segments[i];
-                }
             }
 
             normalizedUriString = normalizedUriString.TrimEnd('/');
