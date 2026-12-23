@@ -3,6 +3,7 @@ using ReportPortal.Client.Abstractions;
 using ReportPortal.Client.Abstractions.Requests;
 using ReportPortal.Client.Abstractions.Responses;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Tests.Helpers
@@ -12,6 +13,7 @@ namespace ReportPortal.Shared.Tests.Helpers
         public Mock<IClientService> Build()
         {
             var service = new Mock<IClientService>();
+            var serviceWithInfo = service.As<IClientServiceWithServiceInfo>();
 
             service.Setup(s => s.Launch.StartAsync(It.IsAny<StartLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchCreatedResponse { Uuid = Guid.NewGuid().ToString() }));
             service.Setup(s => s.AsyncLaunch.StartAsync(It.IsAny<StartLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchCreatedResponse { Uuid = Guid.NewGuid().ToString() }));
@@ -30,6 +32,14 @@ namespace ReportPortal.Shared.Tests.Helpers
 
             service.Setup(s => s.Launch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
             service.Setup(s => s.AsyncLaunch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
+
+            serviceWithInfo.Setup(s => s.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new ServiceInfoResponse
+            {
+                Extensions = new ServiceInfoResponse.ServiceInfoExtensions
+                {
+                    Result = new ServiceInfoResponse.ServiceInfoExtensionsResult { Instance = "test-instance-uuid" }
+                }
+            });
 
             return service;
         }

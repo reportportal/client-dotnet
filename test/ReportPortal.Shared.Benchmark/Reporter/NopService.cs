@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Benchmark.Reporter
 {
-    public class NopService : IClientService
+    public class NopService : IClientServiceWithServiceInfo
     {
         public ILaunchResource Launch => new NopLaunchResource();
 
@@ -29,6 +29,8 @@ namespace ReportPortal.Shared.Benchmark.Reporter
         public IAsyncTestItemResource AsyncTestItem => new NopAsyncTestItemResource();
 
         public IAsyncLogItemResource AsyncLogItem => new NopAsyncLogItemResource();
+
+        public IServiceInfoResource ServiceInfo { get; } = new NopServiceInfoResource();
     }
 
     public class NopLaunchResource : ILaunchResource
@@ -301,6 +303,16 @@ namespace ReportPortal.Shared.Benchmark.Reporter
         public async Task<LogItemsCreatedResponse> CreateAsync(CreateLogItemRequest[] requests, CancellationToken cancellationToken = default)
         {
             return await Task.FromResult(new LogItemsCreatedResponse());
+        }
+    }
+
+    public class NopServiceInfoResource : IServiceInfoResource
+    {
+        private readonly Task<ServiceInfoResponse> _response = Task.FromResult(new ServiceInfoResponse());
+
+        public Task<ServiceInfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        {
+            return _response;
         }
     }
 }

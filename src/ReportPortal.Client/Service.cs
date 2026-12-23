@@ -9,7 +9,7 @@ using System.Reflection;
 namespace ReportPortal.Client
 {
     /// <inheritdoc cref="IClientService"/>
-    public partial class Service : IClientService, IDisposable
+    public partial class Service : IClientServiceWithServiceInfo, IDisposable
     {
         static Service()
         {
@@ -60,6 +60,7 @@ namespace ReportPortal.Client
             User = new ServiceUserResource(_httpClient, ProjectName);
             UserFilter = new ServiceUserFilterResource(_httpClient, ProjectName);
             Project = new ServiceProjectResource(_httpClient, ProjectName);
+            ServiceInfo = new ServiceInfoResource(_httpClient);
         }
 
         /// <summary>
@@ -93,6 +94,9 @@ namespace ReportPortal.Client
 
         /// <inheritdoc cref="IProjectResource"/>
         public IProjectResource Project { get; }
+
+        /// <inheritdoc cref="IServiceInfoResource"/>
+        public IServiceInfoResource ServiceInfo { get; }
 
         /// <inheritdoc />
         public void Dispose()

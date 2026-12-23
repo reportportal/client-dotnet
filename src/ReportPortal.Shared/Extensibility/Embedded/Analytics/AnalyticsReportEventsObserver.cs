@@ -9,6 +9,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
@@ -22,6 +23,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         private const string BASE_URI = "https://www.google-analytics.com";
         private const string CLIENT_NAME = "commons-dotnet";
         private const string EVENT_NAME = "start_launch";
+        private const string INSTANCE_ID_NOT_SET = "not_set";
 
         private static ITraceLogger TraceLogger => TraceLogManager.Instance.GetLogger<AnalyticsReportEventsObserver>();
 
@@ -34,6 +36,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private HttpClient _httpClient;
         private readonly object _httpClientLock = new object();
+        private bool _disposed;
 
         /// <summary>
         /// Create an instance of AnalyticsReportEventsObserver object, construct own HttpClient if neccessary.
@@ -130,15 +133,31 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             reportEventsSource.OnAfterLaunchFinished += ReportEventsSource_OnAfterLaunchFinished;
         }
 
-        private Task _sendGaUsageTask;
+        internal TimeSpan ServiceInfoTimeout { get; set; } = TimeSpan.FromSeconds(3);
+
+        internal TimeSpan LaunchFinishWaitTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+        private readonly object _analyticsTaskLock = new object();
+        private Task _analyticsTask;
+
+        internal Task AnalyticsTask
+        {
+            get
+            {
+                lock (_analyticsTaskLock)
+                {
+                    return _analyticsTask;
+                }
+            }
+        }
 
         HttpClient GetHttpClient(IConfiguration configuration)
         {
-            if (_httpClient != null)
-                return _httpClient;
-
             lock (_httpClientLock)
             {
+                if (_disposed)
+                    throw new ObjectDisposedException(nameof(AnalyticsReportEventsObserver));
+
                 if (_httpClient != null)
                     return _httpClient;
 
@@ -170,64 +189,103 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             if (args.Configuration.GetValue("Analytics:Enabled", true))
             {
                 // schedule tracking request
-                _sendGaUsageTask = Task.Run(async () =>
+                var task = Task.Run(async () =>
                 {
-                    var requestParams = new Dictionary<string, string>() {
-                        { "client_name", CLIENT_NAME },
-                        { "client_version", _clientVersion },
-                        { "interpreter", _platformVersion },
-                        { "agent_name", AgentName },
-                        { "agent_version", AgentVersion }
-                    };
-
-                    var eventData = new Dictionary<string, object>()
-                    {
-                        { "name", EVENT_NAME },
-                        { "params", requestParams }
-                    };
-
-                    var requestUri = $"/mp/collect?measurement_id={_measurementId}&api_secret={_apiKey}";
-
-                    var httpClient = GetHttpClient(args.Configuration);
-
-                    var payload = new Dictionary<string, object>()
-                    {
-                        { "client_id", await ClientIdProvider.GetClientIdAsync() },
-                        { "events", new List<object> { eventData } }
-                    };
-
-                    string content;
-
-                    using (var stream = new MemoryStream())
-                    {
-                        await JsonSerializer.SerializeAsync(stream, payload, payload.GetType());
-                        stream.Position = 0;
-                        using (var reader = new StreamReader(stream))
-                        {
-                            content = await reader.ReadToEndAsync();
-                        }
-                    }
-
-                    var stringContent = new StringContent(content, Encoding.UTF8, "application/json");
-
                     try
                     {
-                        using (var response = await httpClient.PostAsync(requestUri, stringContent))
-                        {
-                            response.EnsureSuccessStatusCode();
-                        }
+                        await SendAnalyticsAsync(args).ConfigureAwait(false);
                     }
                     catch (Exception exp)
                     {
                         TraceLogger.Error($"Cannot track OnBeforeLaunchStarting event: {exp}");
                     }
                 });
+
+                lock (_analyticsTaskLock)
+                {
+                    _analyticsTask = _analyticsTask == null || _analyticsTask.IsCompleted ? task : Task.WhenAll(_analyticsTask, task);
+                }
             }
         }
 
         private void ReportEventsSource_OnAfterLaunchFinished(Reporter.ILaunchReporter launchReporter, ReportEvents.EventArgs.AfterLaunchFinishedEventArgs args)
         {
-            _sendGaUsageTask?.GetAwaiter().GetResult();
+            AnalyticsTask?.Wait(LaunchFinishWaitTimeout);
+        }
+
+        private async Task SendAnalyticsAsync(ReportEvents.EventArgs.BeforeLaunchStartingEventArgs args)
+        {
+            var instanceId = await GetInstanceIdAsync(args.ClientService).ConfigureAwait(false);
+
+            var requestParams = new Dictionary<string, string>() {
+                { "client_name", CLIENT_NAME },
+                { "client_version", _clientVersion },
+                { "interpreter", _platformVersion },
+                { "agent_name", AgentName },
+                { "agent_version", AgentVersion }
+            };
+
+            if (!string.IsNullOrEmpty(instanceId))
+            {
+                requestParams["instanceID"] = instanceId;
+            }
+
+            var eventData = new Dictionary<string, object>()
+            {
+                { "name", EVENT_NAME },
+                { "params", requestParams }
+            };
+
+            var requestUri = $"/mp/collect?measurement_id={_measurementId}&api_secret={_apiKey}";
+
+            var httpClient = GetHttpClient(args.Configuration);
+
+            var payload = new Dictionary<string, object>()
+            {
+                { "client_id", await ClientIdProvider.GetClientIdAsync() },
+                { "events", new List<object> { eventData } }
+            };
+
+            string content;
+            using (var stream = new MemoryStream())
+            {
+                await JsonSerializer.SerializeAsync(stream, payload, payload.GetType()).ConfigureAwait(false);
+                stream.Position = 0;
+                using (var reader = new StreamReader(stream))
+                {
+                    content = await reader.ReadToEndAsync().ConfigureAwait(false);
+                }
+            }
+
+            using (var stringContent = new StringContent(content, Encoding.UTF8, "application/json"))
+            using (var response = await httpClient.PostAsync(requestUri, stringContent).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+            }
+        }
+
+        private async Task<string> GetInstanceIdAsync(Client.Abstractions.IClientService clientService)
+        {
+            var serviceInfoResource = (clientService as Client.Abstractions.IClientServiceWithServiceInfo)?.ServiceInfo;
+
+            if (serviceInfoResource == null)
+            {
+                return INSTANCE_ID_NOT_SET;
+            }
+
+            try
+            {
+                using (var cts = new CancellationTokenSource(ServiceInfoTimeout))
+                {
+                    var serviceInfo = await serviceInfoResource.GetAsync(cts.Token).ConfigureAwait(false);
+                    return serviceInfo?.Extensions?.Result?.Instance;
+                }
+            }
+            catch (Exception exp)
+            {
+                TraceLogger.Verbose($"Cannot retrieve service info for analytics: {exp.GetType().Name}");
+                return INSTANCE_ID_NOT_SET;
+            }
         }
 
         /// <summary>
@@ -241,9 +299,10 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
                 _reportEventsSource.OnAfterLaunchFinished -= ReportEventsSource_OnAfterLaunchFinished;
             }
 
-            if (_httpClient != null)
+            lock (_httpClientLock)
             {
-                _httpClient.Dispose();
+                _disposed = true;
+                _httpClient?.Dispose();
             }
         }
     }
