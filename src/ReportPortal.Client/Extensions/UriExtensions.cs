@@ -23,7 +23,9 @@ namespace ReportPortal.Client.Extensions
                 bool precededByApi = i > 0 && uri.Segments[i - 1].Equals("api/", StringComparison.OrdinalIgnoreCase);
 
                 if (!(isV1 && precededByApi))
+                {
                     normalizedUriString += uri.Segments[i];
+                }
             }
 
             normalizedUriString = normalizedUriString.TrimEnd('/');
