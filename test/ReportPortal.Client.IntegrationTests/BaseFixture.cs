@@ -11,25 +11,28 @@ namespace ReportPortal.Client.IntegrationTests
     {
         public Service Service { get; }
 
-        public string Username { get; } = "default";
-
-        public string ProjectName { get; } = "default_personal";
+        public string Username { get; } = "default@reportportal.internal";
+        
+        public string Password { get; } = "1q2w3e";
+        
+        public string ProjectName { get; } = "default_reportportal_internal_personal";
+        public string ProjectKey { get; } = "my-organization.default-reportportal-internal-personal";
 
         public BaseFixture()
         {
             var url = "https://demo.reportportal.io";
             //var url = "http://localhost:8080";
 
-            var httpCllientHandler = new HttpClientHandler();
-            httpCllientHandler.ServerCertificateCustomValidationCallback = (a, b, c, d) => true;
+            var httpClientHandler = new HttpClientHandler();
+            httpClientHandler.ServerCertificateCustomValidationCallback = (a, b, c, d) => true;
 
-            using (var httpClient = new HttpClient(httpCllientHandler))
+            using (var httpClient = new HttpClient(httpClientHandler))
             {
                 httpClient.BaseAddress = new Uri(url);
 
-                using (var uiTokenRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/uat/sso/oauth/token"))
+                using (var uiTokenRequestMessage = new HttpRequestMessage(HttpMethod.Post, "/api/sso/oauth/token"))
                 {
-                    uiTokenRequestMessage.Content = new StringContent("grant_type=password&username=default&password=1q2w3e", Encoding.UTF8, "application/x-www-form-urlencoded");
+                    uiTokenRequestMessage.Content = new StringContent($"grant_type=password&username={Username}&password={Password}", Encoding.UTF8, "application/x-www-form-urlencoded");
                     uiTokenRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes("ui:uiman")));
 
                     using (var uiTokenResponseMessage = httpClient.SendAsync(uiTokenRequestMessage).GetAwaiter().GetResult())
@@ -40,7 +43,7 @@ namespace ReportPortal.Client.IntegrationTests
 
                         var uiToken = JsonSerializer.Deserialize<TokenModel>(uiTokenJson);
 
-                        Service = new Service(new Uri($"{url}/api/v1"), ProjectName, uiToken.AccessToken);
+                        Service = new Service(new Uri($"{url}/api/v1"), ProjectKey, uiToken.AccessToken);
                     }
                 }
             }
