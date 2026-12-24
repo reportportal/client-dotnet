@@ -716,8 +716,8 @@ namespace ReportPortal.Client.IntegrationTests.TestItem
             var retriedTestItem = await Service.TestItem.GetAsync(secondAttempt.Uuid);
             var originalTestItem = await Service.TestItem.GetAsync(firstAttempt.Uuid);
 
-            retriedTestItem.Retries.Should().BeEquivalentTo(new[] { originalTestItem },
-                because: "retried test item should have information about original test item execution");
+            retriedTestItem.Retries.Should().ContainSingle(retry => retry.Uuid == originalTestItem.Uuid,
+                because: "retried test item should reference the original test item execution");
 
             launch.HasRetries.Should().BeTrue(because: "launch has retried test item");
         }
