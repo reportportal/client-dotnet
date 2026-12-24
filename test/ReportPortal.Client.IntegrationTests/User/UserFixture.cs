@@ -4,7 +4,9 @@ using Xunit;
 
 namespace ReportPortal.Client.IntegrationTests.User
 {
-    public class UserFixture : IClassFixture<BaseFixture>
+#pragma warning disable xUnit1000 // test user on demo env doesn't have enough permissions to work with users
+    class UserFixture : IClassFixture<BaseFixture>
+#pragma warning restore xUnit1000
     {
         private Service Service { get; }
         private string ProjectName { get; }
