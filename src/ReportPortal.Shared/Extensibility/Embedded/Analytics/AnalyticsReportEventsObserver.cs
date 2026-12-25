@@ -39,7 +39,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         /// <summary>
         /// Create an instance of AnalyticsReportEventsObserver object, construct own HttpClient if neccessary.
         /// </summary>
-        public AnalyticsReportEventsObserver() : this(ClientIdProvider.GetClientIdAsync)
+        public AnalyticsReportEventsObserver() : this(new ClientIdProvider(ClientIdProvider.FILE_PATH).GetClientIdAsync)
         {
         }
 
@@ -64,7 +64,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         /// Create an instance of AnalyticsReportEventsObserver object, use provided HttpMessageHandler to construct an HttpClient.
         /// </summary>
         /// <param name="httpHandler">Http handler to construc a client</param>
-        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this(httpHandler, ClientIdProvider.GetClientIdAsync)
+        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this(httpHandler, new ClientIdProvider(ClientIdProvider.FILE_PATH).GetClientIdAsync)
         {
         }
 
