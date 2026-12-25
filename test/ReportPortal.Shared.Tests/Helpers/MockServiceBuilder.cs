@@ -3,6 +3,7 @@ using ReportPortal.Client.Abstractions;
 using ReportPortal.Client.Abstractions.Requests;
 using ReportPortal.Client.Abstractions.Responses;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Tests.Helpers
@@ -30,6 +31,14 @@ namespace ReportPortal.Shared.Tests.Helpers
 
             service.Setup(s => s.Launch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
             service.Setup(s => s.AsyncLaunch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
+
+            service.Setup(s => s.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new ServiceInfoResponse
+            {
+                Extensions = new ServiceInfoExtensions
+                {
+                    Result = new ServiceInfoExtensionsResult { Instance = "test-instance-uuid" }
+                }
+            });
 
             return service;
         }
