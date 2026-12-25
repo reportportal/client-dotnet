@@ -18,9 +18,8 @@ namespace ReportPortal.Client.IntegrationTests.ServiceFixture
         public async Task GetServiceInfo()
         {
             IClientService service = Service;
-            var serviceWithInfo = service.Should().BeAssignableTo<IClientServiceWithServiceInfo>().Subject;
 
-            var info = await serviceWithInfo.ServiceInfo.GetAsync();
+            var info = await service.ServiceInfo.GetAsync();
 
             info.Should().NotBeNull();
             info.Extensions.Should().NotBeNull();

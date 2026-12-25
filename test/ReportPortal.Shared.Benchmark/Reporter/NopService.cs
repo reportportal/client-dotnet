@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Benchmark.Reporter
 {
-    public class NopService : IClientServiceWithServiceInfo
+    public class NopService : IClientService
     {
         public ILaunchResource Launch => new NopLaunchResource();
 

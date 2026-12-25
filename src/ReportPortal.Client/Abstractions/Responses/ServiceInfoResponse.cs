@@ -12,29 +12,5 @@ namespace ReportPortal.Client.Abstractions.Responses
         /// </summary>
         [JsonPropertyName("extensions")]
         public ServiceInfoExtensions Extensions { get; set; }
-
-        /// <summary>
-        /// Represents the "extensions" section of the /api/info response.
-        /// </summary>
-        public class ServiceInfoExtensions
-        {
-            /// <summary>
-            /// Gets or sets the aggregated extensions result.
-            /// </summary>
-            [JsonPropertyName("result")]
-            public ServiceInfoExtensionsResult Result { get; set; }
-        }
-
-        /// <summary>
-        /// Represents the "extensions.result" section of the /api/info response.
-        /// </summary>
-        public class ServiceInfoExtensionsResult
-        {
-            /// <summary>
-            /// Gets or sets the unique identifier of the ReportPortal instance. The server returns it under the flat "server.details.instance" key.
-            /// </summary>
-            [JsonPropertyName("server.details.instance")]
-            public string Instance { get; set; }
-        }
     }
 }

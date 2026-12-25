@@ -9,7 +9,7 @@ using System.Reflection;
 namespace ReportPortal.Client
 {
     /// <inheritdoc cref="IClientService"/>
-    public partial class Service : IClientServiceWithServiceInfo, IDisposable
+    public partial class Service : IClientService, IDisposable
     {
         static Service()
         {

@@ -21,9 +21,7 @@ namespace ReportPortal.Client.IntegrationTests.ServiceFixture
                 "{\"build\":{\"version\":\"5.0.0\"},\"extensions\":{\"result\":{\"server.details.instance\":\"abc-123\"}}}");
 
             IClientService service = new Service(new Uri(baseUrl), "project", "token", new StubHttpClientFactory(new Uri(baseUrl), handler));
-            var serviceWithInfo = service.Should().BeAssignableTo<IClientServiceWithServiceInfo>().Subject;
-
-            var info = await serviceWithInfo.ServiceInfo.GetAsync();
+            var info = await service.ServiceInfo.GetAsync();
 
             handler.LastRequest.Method.Should().Be(HttpMethod.Get);
             handler.LastRequest.RequestUri?.ToString().Should().Be(expectedRequestUrl);

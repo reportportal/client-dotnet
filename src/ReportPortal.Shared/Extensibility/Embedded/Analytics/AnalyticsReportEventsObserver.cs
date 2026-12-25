@@ -266,7 +266,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private async Task<string> GetInstanceIdAsync(Client.Abstractions.IClientService clientService)
         {
-            var serviceInfoResource = (clientService as Client.Abstractions.IClientServiceWithServiceInfo)?.ServiceInfo;
+            var serviceInfoResource = clientService?.ServiceInfo;
 
             if (serviceInfoResource == null)
             {
