@@ -10,6 +10,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading.Tasks;
 using System.Web;
 using Xunit;
 
@@ -40,7 +41,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 return isOk;
             }).Respond(HttpStatusCode.OK);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler);
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
@@ -50,13 +51,18 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             mockHttpHandler.VerifyNoOutstandingExpectation();
         }
 
+        private static Task<string> GetTestClientIdAsync()
+        {
+            return Task.FromResult("test-client-id");
+        }
+
         [Fact]
         public void ShouldNotThrow()
         {
             var mockHttpHandler = new MockHttpMessageHandler();
             mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler);
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 

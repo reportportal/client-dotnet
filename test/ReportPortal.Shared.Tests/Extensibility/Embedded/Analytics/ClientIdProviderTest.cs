@@ -1,109 +1,148 @@
 ﻿using FluentAssertions;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Xunit;
 using static ReportPortal.Shared.Extensibility.Embedded.Analytics.ClientIdProvider;
 
 namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
 {
-    [Collection("Static")]
     public class ClientIdProviderTest
     {
         private const string TEST_PROPERTY = "test.property=555\n";
 
         [Fact]
-        public async void GetClientIdShouldReturnSameIdForTwoCalls()
+        public async Task GetClientIdShouldReturnSameIdForTwoCalls()
         {
-            string clientId1 = await GetClientIdAsync();
-            string clientId2 = await GetClientIdAsync();
-
-            clientId2.Should().BeEquivalentTo(clientId1);
-        }
-
-        [Fact]
-        public async void GetClientIdShouldReturnDifferentIdsIfStoreFileRemoved()
-        {
-            string clientId1 = await GetClientIdAsync();
-            File.Delete(FILE_PATH);
-            string clientId2 = await GetClientIdAsync();
-
-            clientId2.Should().NotBeEquivalentTo(clientId1);
-        }
-
-        [Fact]
-        public async void GetClientIdShouldReturnUuid()
-        {
-            string clientId = await GetClientIdAsync();
-            Guid.Parse(clientId).Should().NotBeEmpty();
-        }
-
-        [Fact]
-        public async void GetClientIdShouldSaveIdToPropertyFile()
-        {
-            if (File.Exists(FILE_PATH)) { File.Delete(FILE_PATH); }
-            string clientId = await GetClientIdAsync();
-            string content;
-            using (var reader = new StreamReader(FILE_PATH))
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                content = await reader.ReadToEndAsync();
+                string clientId1 = await GetClientIdAsync(propertiesFile.FilePath);
+                string clientId2 = await GetClientIdAsync(propertiesFile.FilePath);
+
+                clientId2.Should().BeEquivalentTo(clientId1);
             }
-            content.Should().NotBeNull().And.MatchRegex($@"client.id\s*=\s*{clientId}");
         }
 
         [Fact]
-        public async void GetClientIdShouldReadIdFromPropertyFile()
+        public async Task GetClientIdShouldReturnDifferentIdsIfStoreFileRemoved()
         {
-            if (File.Exists(FILE_PATH)) { File.Delete(FILE_PATH); }
-            string clientId = Guid.NewGuid().ToString();
-            using (var writer = new StreamWriter(FILE_PATH))
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                await writer.WriteAsync($"client.id={clientId}\n");
+                string clientId1 = await GetClientIdAsync(propertiesFile.FilePath);
+                File.Delete(propertiesFile.FilePath);
+                string clientId2 = await GetClientIdAsync(propertiesFile.FilePath);
+
+                clientId2.Should().NotBeEquivalentTo(clientId1);
             }
-            string actualClientId = await GetClientIdAsync();
-            actualClientId.Should().BeEquivalentTo(clientId);
         }
 
         [Fact]
-        public async void GetClientIdShouldReadIdFromPropertyFileIfNotEmptyAndIdIsTheFirstLine()
+        public async Task GetClientIdShouldReturnUuid()
         {
-            if (File.Exists(FILE_PATH)) { File.Delete(FILE_PATH); }
-            string clientId = Guid.NewGuid().ToString();
-            using (var writer = new StreamWriter(FILE_PATH))
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                await writer.WriteAsync($"client.id={clientId}\n" + TEST_PROPERTY);
+                string clientId = await GetClientIdAsync(propertiesFile.FilePath);
+                Guid.Parse(clientId).Should().NotBeEmpty();
             }
-            string actualClientId = await GetClientIdAsync();
-            actualClientId.Should().BeEquivalentTo(clientId);
         }
 
         [Fact]
-        public async void GetClientIdShouldReadIdFromPropertyFileIfNotEmptyAndIdIsNotTheFirstLine()
+        public async Task GetClientIdShouldSaveIdToPropertyFile()
         {
-            if (File.Exists(FILE_PATH)) { File.Delete(FILE_PATH); }
-            string clientId = Guid.NewGuid().ToString();
-            using (var writer = new StreamWriter(FILE_PATH))
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                await writer.WriteAsync(TEST_PROPERTY + $"client.id={clientId}\n");
+                string clientId = await GetClientIdAsync(propertiesFile.FilePath);
+                string content;
+                using (var reader = new StreamReader(propertiesFile.FilePath))
+                {
+                    content = await reader.ReadToEndAsync();
+                }
+                content.Should().NotBeNull().And.MatchRegex($@"client.id\s*=\s*{clientId}");
             }
-            string actualClientId = await GetClientIdAsync();
-            actualClientId.Should().BeEquivalentTo(clientId);
         }
 
         [Fact]
-        public async void GetClientIdShouldWriteIdToPropertyFileIfNotEmpty()
+        public async Task GetClientIdShouldReadIdFromPropertyFile()
         {
-            if (File.Exists(FILE_PATH)) { File.Delete(FILE_PATH); }
-            using (var writer = new StreamWriter(FILE_PATH))
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                await writer.WriteAsync(TEST_PROPERTY);
+                string clientId = Guid.NewGuid().ToString();
+                using (var writer = new StreamWriter(propertiesFile.FilePath))
+                {
+                    await writer.WriteAsync($"client.id={clientId}\n");
+                }
+                string actualClientId = await GetClientIdAsync(propertiesFile.FilePath);
+                actualClientId.Should().BeEquivalentTo(clientId);
             }
-            string clientId = await GetClientIdAsync();
-            string content;
-            using (var reader = new StreamReader(FILE_PATH))
+        }
+
+        [Fact]
+        public async Task GetClientIdShouldReadIdFromPropertyFileIfNotEmptyAndIdIsTheFirstLine()
+        {
+            using (var propertiesFile = new TemporaryPropertiesFile())
             {
-                content = await reader.ReadToEndAsync();
+                string clientId = Guid.NewGuid().ToString();
+                using (var writer = new StreamWriter(propertiesFile.FilePath))
+                {
+                    await writer.WriteAsync($"client.id={clientId}\n" + TEST_PROPERTY);
+                }
+                string actualClientId = await GetClientIdAsync(propertiesFile.FilePath);
+                actualClientId.Should().BeEquivalentTo(clientId);
             }
-            content.Should().NotBeNull().And.MatchRegex(TEST_PROPERTY + $@"client.id\s*=\s*{clientId}");
+        }
+
+        [Fact]
+        public async Task GetClientIdShouldReadIdFromPropertyFileIfNotEmptyAndIdIsNotTheFirstLine()
+        {
+            using (var propertiesFile = new TemporaryPropertiesFile())
+            {
+                string clientId = Guid.NewGuid().ToString();
+                using (var writer = new StreamWriter(propertiesFile.FilePath))
+                {
+                    await writer.WriteAsync(TEST_PROPERTY + $"client.id={clientId}\n");
+                }
+                string actualClientId = await GetClientIdAsync(propertiesFile.FilePath);
+                actualClientId.Should().BeEquivalentTo(clientId);
+            }
+        }
+
+        [Fact]
+        public async Task GetClientIdShouldWriteIdToPropertyFileIfNotEmpty()
+        {
+            using (var propertiesFile = new TemporaryPropertiesFile())
+            {
+                using (var writer = new StreamWriter(propertiesFile.FilePath))
+                {
+                    await writer.WriteAsync(TEST_PROPERTY);
+                }
+                string clientId = await GetClientIdAsync(propertiesFile.FilePath);
+                string content;
+                using (var reader = new StreamReader(propertiesFile.FilePath))
+                {
+                    content = await reader.ReadToEndAsync();
+                }
+                content.Should().NotBeNull().And.MatchRegex(TEST_PROPERTY + $@"client.id\s*=\s*{clientId}");
+            }
+        }
+
+        private sealed class TemporaryPropertiesFile : IDisposable
+        {
+            private readonly string _directoryPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+            public string FilePath => Path.Combine(_directoryPath, "rp.properties");
+
+            public TemporaryPropertiesFile()
+            {
+                Directory.CreateDirectory(_directoryPath);
+            }
+
+            public void Dispose()
+            {
+                if (Directory.Exists(_directoryPath))
+                {
+                    Directory.Delete(_directoryPath, recursive: true);
+                }
+            }
         }
     }
 }
