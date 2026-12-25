@@ -1,9 +1,9 @@
 ﻿using FluentAssertions;
+using ReportPortal.Shared.Extensibility.Embedded.Analytics;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using Xunit;
-using static ReportPortal.Shared.Extensibility.Embedded.Analytics.ClientIdProvider;
 
 namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
 {
@@ -123,6 +123,25 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 }
                 content.Should().NotBeNull().And.MatchRegex(TEST_PROPERTY + $@"client.id\s*=\s*{clientId}");
             }
+        }
+
+        [Fact]
+        public async Task GetClientIdShouldPreserveExistingPropertyWithoutTrailingNewline()
+        {
+            using (var propertiesFile = new TemporaryPropertiesFile())
+            {
+                File.WriteAllText(propertiesFile.FilePath, "test.property=555");
+
+                string clientId = await GetClientIdAsync(propertiesFile.FilePath);
+                string content = File.ReadAllText(propertiesFile.FilePath);
+
+                content.Should().Be($"test.property=555\nclient.id = {clientId}\n");
+            }
+        }
+
+        private static Task<string> GetClientIdAsync(string propertiesFilePath)
+        {
+            return new ClientIdProvider(propertiesFilePath).GetClientIdAsync();
         }
 
         private sealed class TemporaryPropertiesFile : IDisposable

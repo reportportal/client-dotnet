@@ -6,29 +6,31 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 {
-    internal static class ClientIdProvider
+    // TODO: Consider creating GlobalConfiguration.
+    internal sealed class ClientIdProvider
     {
         public static readonly string FILE_PATH = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
         private const string CLIENT_ID_KEY = "client.id";
+        private readonly string _propertiesFilePath;
+
+        public ClientIdProvider(string propertiesFilePath)
+        {
+            _propertiesFilePath = propertiesFilePath;
+        }
 
         /// <summary>
         /// Asynchronously gets the client ID from the properties file. 
         /// If the file does not exist or the client ID is not found, a new ID is generated and saved to the file.
         /// </summary>
         /// <returns>The client ID as a string.</returns>
-        public static Task<string> GetClientIdAsync()
+        public async Task<string> GetClientIdAsync()
         {
-            return GetClientIdAsync(FILE_PATH);
-        }
-
-        internal static async Task<string> GetClientIdAsync(string propertiesFilePath)
-        {
-            string clientId = await ReadClientIdAsync(propertiesFilePath);
+            string clientId = await ReadClientIdAsync(_propertiesFilePath);
 
             if (string.IsNullOrEmpty(clientId))
             {
                 clientId = Guid.NewGuid().ToString();
-                await SaveClientIdAsync(propertiesFilePath, clientId);
+                await SaveClientIdAsync(_propertiesFilePath, clientId);
             }
 
             return clientId;
