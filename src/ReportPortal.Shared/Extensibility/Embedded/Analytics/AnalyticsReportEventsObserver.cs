@@ -230,26 +230,34 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
                 requestParams["instanceID"] = instanceId;
             }
 
-            var eventData = new Dictionary<string, object>()
-            {
-                { "name", EVENT_NAME },
-                { "params", requestParams }
-            };
-
             var requestUri = $"/mp/collect?measurement_id={_measurementId}&api_secret={_apiKey}";
 
             var httpClient = GetHttpClient(args.Configuration);
 
-            var payload = new Dictionary<string, object>()
-            {
-                { "client_id", await ClientIdProvider.GetClientIdAsync() },
-                { "events", new List<object> { eventData } }
-            };
+            var clientId = await ClientIdProvider.GetClientIdAsync();
 
             string content;
             using (var stream = new MemoryStream())
             {
-                await JsonSerializer.SerializeAsync(stream, payload, payload.GetType()).ConfigureAwait(false);
+                // Utf8JsonWriter avoids reflection-based serialization, which is not supported by Native AOT.
+                using (var writer = new Utf8JsonWriter(stream))
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("client_id", clientId);
+                    writer.WriteStartArray("events");
+                    writer.WriteStartObject();
+                    writer.WriteString("name", EVENT_NAME);
+                    writer.WriteStartObject("params");
+                    foreach (var requestParam in requestParams)
+                    {
+                        writer.WriteString(requestParam.Key, requestParam.Value);
+                    }
+                    writer.WriteEndObject();
+                    writer.WriteEndObject();
+                    writer.WriteEndArray();
+                    writer.WriteEndObject();
+                }
+
                 stream.Position = 0;
                 using (var reader = new StreamReader(stream))
                 {
