@@ -1,5 +1,6 @@
 ﻿using FluentAssertions;
 using Moq;
+using Moq.Protected;
 using ReportPortal.Shared.Extensibility.Embedded.Analytics;
 using ReportPortal.Shared.Extensibility.ReportEvents;
 using ReportPortal.Shared.Extensibility.ReportEvents.EventArgs;
@@ -10,6 +11,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading.Tasks;
 using System.Web;
 using Xunit;
 
@@ -34,13 +36,13 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 isOk = isOk && queryParams.ContainsKey("api_secret") && !string.IsNullOrEmpty(queryParams["api_secret"]);
                 isOk = isOk && m.Content.Headers.ContentType.ToString().StartsWith("application/json");
                 var content = m.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                isOk = isOk && content.Contains("\"client_id\":\"");
+                isOk = isOk && content.Contains("\"client_id\":\"test-client-id\"");
                 isOk = isOk && content.Contains("\"events\":[{\"");
                 isOk = isOk && content.Contains("\"params\":{\"");
                 return isOk;
             }).Respond(HttpStatusCode.OK);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler);
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
@@ -50,13 +52,40 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             mockHttpHandler.VerifyNoOutstandingExpectation();
         }
 
+        private static Task<string> GetTestClientIdAsync()
+        {
+            return Task.FromResult("test-client-id");
+        }
+
+        [Fact]
+        public void ShouldDisposeProvidedHttpHandler()
+        {
+            var handler = new Mock<HttpMessageHandler>();
+            var observer = new AnalyticsReportEventsObserver(handler.Object);
+
+            observer.Dispose();
+
+            handler.Protected().Verify("Dispose", Times.Once(), new object[] { true });
+        }
+
+        [Fact]
+        public void ShouldRejectNullClientIdProvider()
+        {
+            using (var handler = new MockHttpMessageHandler())
+            {
+                Action act = () => new AnalyticsReportEventsObserver(handler, null);
+
+                act.Should().Throw<ArgumentNullException>().WithParameterName("getClientIdAsync");
+            }
+        }
+
         [Fact]
         public void ShouldNotThrow()
         {
             var mockHttpHandler = new MockHttpMessageHandler();
             mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler);
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
