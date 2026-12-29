@@ -1,6 +1,7 @@
 ﻿using ReportPortal.Client.Abstractions.Filtering;
 using ReportPortal.Client.Abstractions.Requests;
 using ReportPortal.Client.Abstractions.Responses;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -54,9 +55,15 @@ namespace ReportPortal.Client.Abstractions.Resources
         /// <summary>
         /// Returns specified log item by UUID.
         /// </summary>
+        /// <remarks>
+        /// ReportPortal server removes the API behind this method, so the call fails on newer servers.
+        /// Use <see cref="GetAsync(long, CancellationToken)"/> with the numeric ID of the log item.
+        /// The numeric ID is returned by <see cref="GetAsync(FilterOption, CancellationToken)"/>.
+        /// </remarks>
         /// <param name="uuid">UUID of the log item to retrieve.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A representation of log item/</returns>
+        [Obsolete("Getting a log item by UUID is removed in newer ReportPortal servers. Use 'GetAsync(long id)' with the numeric log item ID instead.")]
         Task<LogItemResponse> GetAsync(string uuid, CancellationToken cancellationToken = default);
 
         /// <summary>
