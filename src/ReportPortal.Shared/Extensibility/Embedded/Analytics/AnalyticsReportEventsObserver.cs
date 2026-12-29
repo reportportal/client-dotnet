@@ -34,19 +34,12 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private HttpClient _httpClient;
         private readonly object _httpClientLock = new object();
-        private readonly Func<Task<string>> _getClientIdAsync;
 
         /// <summary>
         /// Create an instance of AnalyticsReportEventsObserver object, construct own HttpClient if neccessary.
         /// </summary>
-        public AnalyticsReportEventsObserver() : this(new ClientIdProvider(ClientIdProvider.FILE_PATH).GetClientIdAsync)
+        public AnalyticsReportEventsObserver()
         {
-        }
-
-        private AnalyticsReportEventsObserver(Func<Task<string>> getClientIdAsync)
-        {
-            _getClientIdAsync = getClientIdAsync ?? throw new ArgumentNullException(nameof(getClientIdAsync));
-
             // Client is this assembly
             _clientVersion = typeof(AnalyticsReportEventsObserver).Assembly.GetName().Version.ToString(3);
 
@@ -64,11 +57,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         /// Create an instance of AnalyticsReportEventsObserver object, use provided HttpMessageHandler to construct an HttpClient.
         /// </summary>
         /// <param name="httpHandler">Http handler to construc a client</param>
-        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this(httpHandler, new ClientIdProvider(ClientIdProvider.FILE_PATH).GetClientIdAsync)
-        {
-        }
-
-        internal AnalyticsReportEventsObserver(HttpMessageHandler httpHandler, Func<Task<string>> getClientIdAsync) : this(getClientIdAsync)
+        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this()
         {
             _httpClient = new HttpClient(httpHandler)
             {
@@ -203,7 +192,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
                     var payload = new Dictionary<string, object>()
                     {
-                        { "client_id", await _getClientIdAsync() },
+                        { "client_id", await ClientIdProvider.GetClientIdAsync() },
                         { "events", new List<object> { eventData } }
                     };
 

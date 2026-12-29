@@ -6,41 +6,35 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 {
-    // TODO: Consider creating GlobalConfiguration.
-    internal sealed class ClientIdProvider
+    // TODO: Makethis class testable, or even create GlobalConfiguration
+    internal static class ClientIdProvider
     {
         public static readonly string FILE_PATH = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
         private const string CLIENT_ID_KEY = "client.id";
-        private readonly string _propertiesFilePath;
-
-        public ClientIdProvider(string propertiesFilePath)
-        {
-            _propertiesFilePath = propertiesFilePath;
-        }
 
         /// <summary>
         /// Asynchronously gets the client ID from the properties file. 
         /// If the file does not exist or the client ID is not found, a new ID is generated and saved to the file.
         /// </summary>
         /// <returns>The client ID as a string.</returns>
-        public async Task<string> GetClientIdAsync()
+        public static async Task<string> GetClientIdAsync()
         {
-            string clientId = await ReadClientIdAsync(_propertiesFilePath);
+            string clientId = await ReadClientIdAsync();
 
             if (string.IsNullOrEmpty(clientId))
             {
                 clientId = Guid.NewGuid().ToString();
-                await SaveClientIdAsync(_propertiesFilePath, clientId);
+                await SaveClientIdAsync(clientId);
             }
 
             return clientId;
         }
 
-        private static async Task<string> ReadClientIdAsync(string propertiesFilePath)
+        private static async Task<string> ReadClientIdAsync()
         {
-            if (File.Exists(propertiesFilePath))
+            if (File.Exists(FILE_PATH))
             {
-                using (var reader = new StreamReader(propertiesFilePath))
+                using (var reader = new StreamReader(FILE_PATH))
                 {
                     var contents = await reader.ReadToEndAsync();
                     var matches = new Regex($@"{CLIENT_ID_KEY}\s*=\s*(\S*)").Matches(contents);
@@ -54,12 +48,12 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             return null;
         }
 
-        private static async Task SaveClientIdAsync(string propertiesFilePath, string clientId)
+        private static async Task SaveClientIdAsync(string clientId)
         {
             StringBuilder contents = new StringBuilder();
-            if (File.Exists(propertiesFilePath))
+            if (File.Exists(FILE_PATH))
             {
-                using (var reader = new StreamReader(propertiesFilePath))
+                using (var reader = new StreamReader(FILE_PATH))
                 {
                     contents.Append(await reader.ReadToEndAsync());
                     if (contents.Length > 0 && !contents.ToString().EndsWith("\n"))
@@ -70,8 +64,8 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             }
             contents.Append($"{CLIENT_ID_KEY} = {clientId}\n");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(propertiesFilePath)); // Ensure the directory exists
-            using (var writer = new StreamWriter(propertiesFilePath))
+            Directory.CreateDirectory(Path.GetDirectoryName(FILE_PATH)); // Ensure the directory exists
+            using (var writer = new StreamWriter(FILE_PATH))
             {
                 await writer.WriteAsync(contents.ToString());
             }
