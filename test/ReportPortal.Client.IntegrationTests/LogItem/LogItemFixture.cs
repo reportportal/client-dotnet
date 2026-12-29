@@ -2,6 +2,7 @@
 using ReportPortal.Client.Abstractions.Filtering;
 using ReportPortal.Client.Abstractions.Models;
 using ReportPortal.Client.Abstractions.Requests;
+using ReportPortal.Client.Abstractions.Responses;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -44,7 +45,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
                 Level = level
             });
             Assert.NotNull(log.Uuid);
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             Assert.Equal(0, getLog.LaunchId);
             Assert.Equal(_fixture.TestId, getLog.TestItemId);
             Assert.Equal("Log1", getLog.Text);
@@ -68,10 +69,10 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
             // binary is async on server side
             Thread.Sleep(500);
 
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             Assert.Equal("Log1", getLog.Text);
 
-            var logMessage = await Service.LogItem.GetAsync(log.Uuid);
+            var logMessage = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             var binaryId = logMessage.Content.Id;
             var logData = await Service.LogItem.GetBinaryDataAsync(binaryId);
             Assert.Equal(data, logData);
@@ -94,7 +95,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
             // binary is async on server side
             Thread.Sleep(500);
 
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             Assert.Equal("Log1", getLog.Text);
 
             var binaryId = getLog.Content.Id;
@@ -132,7 +133,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
                 var log = logs.LogItems[i];
                 log.Uuid.Should().NotBeNullOrEmpty();
 
-                var getLog = await Service.LogItem.GetAsync(log.Uuid);
+                var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
                 Assert.Equal($"Log{i}", getLog.Text);
 
                 var binaryId = getLog.Content.Id;
@@ -152,7 +153,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
                 Level = LogLevel.Info
             });
 
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetLaunchLogAsync(_fixture.LaunchId, log.Uuid);
 
             Assert.Equal(_fixture.LaunchId, getLog.LaunchId);
             Assert.Equal(0, getLog.TestItemId);
@@ -170,7 +171,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
                 Level = LogLevel.Info
             });
 
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
 
             getLog.Time.Should().BeCloseTo(utcNow, precision: TimeSpan.FromMilliseconds(1));
         }
@@ -202,7 +203,8 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
 
             });
 
-            var tempLogItem = await Service.LogItem.GetAsync(log.Uuid);
+            var tempTest = await Service.TestItem.GetAsync(newTestUuid);
+            var tempLogItem = await GetItemLogAsync(tempTest.Id, log.Uuid);
 
             var message = (await Service.LogItem.DeleteAsync(tempLogItem.Id)).Info;
             Assert.Contains("successfully", message);
@@ -222,7 +224,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
             var log = await Service.LogItem.CreateAsync(addLogItemRequest);
             Assert.NotNull(log.Uuid);
 
-            var gotLogItem = await Service.LogItem.GetAsync(log.Uuid);
+            var gotLogItem = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             Assert.Equal(addLogItemRequest.Text, gotLogItem.Text);
             Assert.Equal(addLogItemRequest.Level, gotLogItem.Level);
             Assert.Equal("INFO", gotLogItem.LevelString);
@@ -265,7 +267,7 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
             })).Items;
             Assert.True(gotlogs.Count() > 0);
 
-            var tempLogItem = await Service.LogItem.GetAsync(log.Uuid);
+            var tempLogItem = await GetItemLogAsync(tempTest.Id, log.Uuid);
             var message = (await Service.LogItem.DeleteAsync(tempLogItem.Id)).Info;
             Assert.Contains("successfully", message);
         }
@@ -285,12 +287,45 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
             });
 
             Assert.NotNull(log.Uuid);
-            var getLog = await Service.LogItem.GetAsync(log.Uuid);
+            var getLog = await GetItemLogAsync(_fixture.TestId, log.Uuid);
             Assert.Equal(0, getLog.LaunchId);
             Assert.Equal(_fixture.TestId, getLog.TestItemId);
             Assert.Equal(logText, getLog.Text);
             Assert.Equal(customLevel, getLog.LevelString); 
             Assert.Equal(now.ToString(CultureInfo.InvariantCulture), getLog.Time.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private Task<LogItemResponse> GetItemLogAsync(long testItemId, string logUuid)
+        {
+            return FindLogAsync(new Filter(FilterOperation.Equals, "item", testItemId), logUuid);
+        }
+
+        private Task<LogItemResponse> GetLaunchLogAsync(long launchId, string logUuid)
+        {
+            return FindLogAsync(new Filter(FilterOperation.Equals, "launch", launchId), logUuid);
+        }
+
+        private async Task<LogItemResponse> FindLogAsync(Filter filter, string logUuid)
+        {
+            var logs = await Service.LogItem.GetAsync(new FilterOption
+            {
+                Paging = new Paging(1, 100),
+                Sorting = new Sorting(new List<string> { "logTime" }, SortDirection.Descending),
+                Filters = new List<Filter> { filter }
+            });
+
+            // The list does not return UUIDs, so read each log item by its numeric ID.
+            foreach (var item in logs.Items)
+            {
+                var log = await Service.LogItem.GetAsync(item.Id);
+
+                if (log.Uuid == logUuid)
+                {
+                    return log;
+                }
+            }
+
+            throw new InvalidOperationException($"Log item with UUID '{logUuid}' is not found.");
         }
     }
 }
