@@ -161,18 +161,22 @@ namespace ReportPortal.Client.IntegrationTests.LogItem
         [Fact]
         public async Task CreateLogWithDefaultStartTime()
         {
-            var utcNow = DateTime.UtcNow;
-
-            var log = await Service.LogItem.CreateAsync(new CreateLogItemRequest
+            var beforeRequest = DateTime.UtcNow;
+            var request = new CreateLogItemRequest
             {
                 TestItemUuid = _fixture.TestUuid,
                 Text = "TestLog",
                 Level = LogLevel.Info
-            });
+            };
+            var afterRequest = DateTime.UtcNow;
 
+            request.Time.Should().BeOnOrAfter(beforeRequest);
+            request.Time.Should().BeOnOrBefore(afterRequest);
+
+            var log = await Service.LogItem.CreateAsync(request);
             var getLog = await Service.LogItem.GetAsync(log.Uuid);
 
-            getLog.Time.Should().BeCloseTo(utcNow, precision: TimeSpan.FromMilliseconds(1));
+            getLog.Time.Should().BeCloseTo(request.Time, precision: TimeSpan.FromMilliseconds(1));
         }
 
         [Fact]
