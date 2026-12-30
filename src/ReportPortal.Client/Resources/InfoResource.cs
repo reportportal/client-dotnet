@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Client.Resources
 {
-    internal sealed class ServiceInfoResource : ServiceBaseResource, IServiceInfoResource
+    internal sealed class InfoResource : ServiceBaseResource, IInfoResource
     {
-        public ServiceInfoResource(HttpClient httpClient) : base(httpClient, string.Empty)
+        public InfoResource(HttpClient httpClient) : base(httpClient, string.Empty)
         {
         }
 

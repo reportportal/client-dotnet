@@ -11,6 +11,6 @@ namespace ReportPortal.Client.Abstractions.Responses
         /// Gets or sets the service extensions information.
         /// </summary>
         [JsonPropertyName("extensions")]
-        public ServiceInfoExtensions Extensions { get; set; }
+        public InfoExtensions Extensions { get; set; }
     }
 }

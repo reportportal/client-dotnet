@@ -4,19 +4,19 @@ using Xunit;
 
 namespace ReportPortal.Client.IntegrationTests.ServiceFixture
 {
-    public class ServiceInfoTests : IClassFixture<BaseFixture>
+    public class InfoTests : IClassFixture<BaseFixture>
     {
         private readonly BaseFixture _fixture;
 
-        public ServiceInfoTests(BaseFixture fixture)
+        public InfoTests(BaseFixture fixture)
         {
             _fixture = fixture;
         }
 
         [Fact]
-        public async Task ShouldReturnServiceInfo()
+        public async Task ShouldReturnInfo()
         {
-            var info = await _fixture.Service.ServiceInfo.GetAsync();
+            var info = await _fixture.Service.Info.GetAsync();
 
             info.Should().NotBeNull();
         }

@@ -53,8 +53,8 @@ namespace ReportPortal.Client.Abstractions
         IProjectResource Project { get; }
 
         /// <summary>
-        /// Gets the resource for retrieving general service information.
+        /// Gets the resource for retrieving information from the /api/info endpoint.
         /// </summary>
-        IServiceInfoResource ServiceInfo { get; }
+        IInfoResource Info { get; }
     }
 }
