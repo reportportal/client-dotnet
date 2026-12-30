@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 {
-    // TODO: Consider creating GlobalConfiguration.
     internal sealed class ClientIdProvider : IClientIdProvider
     {
         public static readonly string FILE_PATH = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
