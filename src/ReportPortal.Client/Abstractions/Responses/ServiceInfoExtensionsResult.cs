@@ -11,6 +11,6 @@ namespace ReportPortal.Client.Abstractions.Responses
         /// Gets or sets the unique identifier of the ReportPortal instance. The server returns it under the flat "server.details.instance" key.
         /// </summary>
         [JsonPropertyName("server.details.instance")]
-        public string Instance { get; set; }
+        public string ServerDetailsInstance { get; set; }
     }
 }

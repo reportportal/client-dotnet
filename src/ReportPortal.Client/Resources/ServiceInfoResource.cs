@@ -12,9 +12,9 @@ namespace ReportPortal.Client.Resources
         {
         }
 
-        public async Task<ServiceInfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        public async Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default)
         {
-            return await GetAsJsonAsync<ServiceInfoResponse>("info", cancellationToken).ConfigureAwait(false);
+            return await GetAsJsonAsync<InfoResponse>("info", cancellationToken).ConfigureAwait(false);
         }
     }
 }

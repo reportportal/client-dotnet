@@ -14,6 +14,6 @@ namespace ReportPortal.Client.Abstractions.Resources
         /// </summary>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Service info response.</returns>
-        Task<ServiceInfoResponse> GetAsync(CancellationToken cancellationToken = default);
+        Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default);
     }
 }

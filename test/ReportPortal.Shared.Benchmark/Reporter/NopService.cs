@@ -308,9 +308,9 @@ namespace ReportPortal.Shared.Benchmark.Reporter
 
     public class NopServiceInfoResource : IServiceInfoResource
     {
-        private readonly Task<ServiceInfoResponse> _response = Task.FromResult(new ServiceInfoResponse());
+        private readonly Task<InfoResponse> _response = Task.FromResult(new InfoResponse());
 
-        public Task<ServiceInfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        public Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default)
         {
             return _response;
         }
