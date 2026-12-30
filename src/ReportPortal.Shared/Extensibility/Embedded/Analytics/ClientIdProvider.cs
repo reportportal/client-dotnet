@@ -34,22 +34,22 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         /// <returns>The client ID as a string.</returns>
         public async Task<string> GetClientIdAsync()
         {
-            string clientId = await ReadClientIdAsync(_propertiesFilePath);
+            string clientId = await ReadClientIdAsync();
 
             if (string.IsNullOrEmpty(clientId))
             {
                 clientId = Guid.NewGuid().ToString();
-                await SaveClientIdAsync(_propertiesFilePath, clientId);
+                await SaveClientIdAsync(clientId);
             }
 
             return clientId;
         }
 
-        private static async Task<string> ReadClientIdAsync(string propertiesFilePath)
+        private async Task<string> ReadClientIdAsync()
         {
-            if (File.Exists(propertiesFilePath))
+            if (File.Exists(_propertiesFilePath))
             {
-                using (var reader = new StreamReader(propertiesFilePath))
+                using (var reader = new StreamReader(_propertiesFilePath))
                 {
                     var contents = await reader.ReadToEndAsync();
                     var matches = new Regex($@"{CLIENT_ID_KEY}\s*=\s*(\S*)").Matches(contents);
@@ -63,12 +63,12 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             return null;
         }
 
-        private static async Task SaveClientIdAsync(string propertiesFilePath, string clientId)
+        private async Task SaveClientIdAsync(string clientId)
         {
             StringBuilder contents = new StringBuilder();
-            if (File.Exists(propertiesFilePath))
+            if (File.Exists(_propertiesFilePath))
             {
-                using (var reader = new StreamReader(propertiesFilePath))
+                using (var reader = new StreamReader(_propertiesFilePath))
                 {
                     contents.Append(await reader.ReadToEndAsync());
                     if (contents.Length > 0 && !contents.ToString().EndsWith("\n"))
@@ -79,8 +79,8 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             }
             contents.Append($"{CLIENT_ID_KEY} = {clientId}\n");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(propertiesFilePath)); // Ensure the directory exists
-            using (var writer = new StreamWriter(propertiesFilePath))
+            Directory.CreateDirectory(Path.GetDirectoryName(_propertiesFilePath)); // Ensure the directory exists
+            using (var writer = new StreamWriter(_propertiesFilePath))
             {
                 await writer.WriteAsync(contents.ToString());
             }
