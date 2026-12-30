@@ -34,12 +34,19 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private HttpClient _httpClient;
         private readonly object _httpClientLock = new object();
+        private readonly IClientIdProvider _clientIdProvider;
 
         /// <summary>
         /// Create an instance of AnalyticsReportEventsObserver object, construct own HttpClient if neccessary.
         /// </summary>
-        public AnalyticsReportEventsObserver()
+        public AnalyticsReportEventsObserver() : this(new ClientIdProvider(ClientIdProvider.DefaultFilePath))
         {
+        }
+
+        private AnalyticsReportEventsObserver(IClientIdProvider clientIdProvider)
+        {
+            _clientIdProvider = clientIdProvider ?? throw new ArgumentNullException(nameof(clientIdProvider));
+
             // Client is this assembly
             _clientVersion = typeof(AnalyticsReportEventsObserver).Assembly.GetName().Version.ToString(3);
 
@@ -57,7 +64,16 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         /// Create an instance of AnalyticsReportEventsObserver object, use provided HttpMessageHandler to construct an HttpClient.
         /// </summary>
         /// <param name="httpHandler">Http handler to construc a client</param>
-        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this()
+        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler) : this(httpHandler, new ClientIdProvider(ClientIdProvider.DefaultFilePath))
+        {
+        }
+
+        /// <summary>
+        /// Create an instance of AnalyticsReportEventsObserver object, use provided HttpMessageHandler to construct an HttpClient and provided client ID provider.
+        /// </summary>
+        /// <param name="httpHandler">Http handler to construct a client</param>
+        /// <param name="clientIdProvider">Provider of the client identifier sent with analytics events</param>
+        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler, IClientIdProvider clientIdProvider) : this(clientIdProvider)
         {
             _httpClient = new HttpClient(httpHandler)
             {
@@ -192,7 +208,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
                     var payload = new Dictionary<string, object>()
                     {
-                        { "client_id", await ClientIdProvider.GetClientIdAsync() },
+                        { "client_id", await _clientIdProvider.GetClientIdAsync() },
                         { "events", new List<object> { eventData } }
                     };
 
