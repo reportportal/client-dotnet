@@ -54,17 +54,6 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             clientIdProvider.Calls.Should().Be(1);
         }
 
-        private sealed class TestClientIdProvider : IClientIdProvider
-        {
-            public int Calls { get; private set; }
-
-            public Task<string> GetClientIdAsync()
-            {
-                Calls++;
-                return Task.FromResult("test-client-id");
-            }
-        }
-
         [Fact]
         public void ShouldDisposeProvidedHttpHandler()
         {
@@ -159,6 +148,17 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             ga.Initialize(new ReportEventsSource());
 
             ga.Dispose();
+        }
+
+        private sealed class TestClientIdProvider : IClientIdProvider
+        {
+            public int Calls { get; private set; }
+
+            public Task<string> GetClientIdAsync()
+            {
+                Calls++;
+                return Task.FromResult("test-client-id");
+            }
         }
     }
 }

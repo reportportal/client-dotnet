@@ -139,6 +139,14 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             }
         }
 
+        [Fact]
+        public void ShouldRejectNullPropertiesFilePath()
+        {
+            Action act = () => new ClientIdProvider(null);
+
+            act.Should().Throw<ArgumentNullException>().WithParameterName("propertiesFilePath");
+        }
+
         private static Task<string> GetClientIdAsync(string propertiesFilePath)
         {
             return new ClientIdProvider(propertiesFilePath).GetClientIdAsync();

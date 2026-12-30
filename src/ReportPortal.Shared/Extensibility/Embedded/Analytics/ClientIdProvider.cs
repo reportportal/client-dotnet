@@ -15,7 +15,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         public ClientIdProvider(string propertiesFilePath)
         {
-            _propertiesFilePath = propertiesFilePath;
+            _propertiesFilePath = propertiesFilePath ?? throw new ArgumentNullException(nameof(propertiesFilePath));
         }
 
         /// <summary>

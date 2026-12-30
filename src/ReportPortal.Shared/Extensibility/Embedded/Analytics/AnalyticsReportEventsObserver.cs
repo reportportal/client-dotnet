@@ -34,7 +34,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private HttpClient _httpClient;
         private readonly object _httpClientLock = new object();
-        private readonly Func<Task<string>> _getClientIdFunc;
+        private readonly IClientIdProvider _clientIdProvider;
 
         /// <summary>
         /// Create an instance of AnalyticsReportEventsObserver object, construct own HttpClient if neccessary.
@@ -45,7 +45,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private AnalyticsReportEventsObserver(IClientIdProvider clientIdProvider)
         {
-            _getClientIdFunc = (clientIdProvider ?? throw new ArgumentNullException(nameof(clientIdProvider))).GetClientIdAsync;
+            _clientIdProvider = clientIdProvider ?? throw new ArgumentNullException(nameof(clientIdProvider));
 
             // Client is this assembly
             _clientVersion = typeof(AnalyticsReportEventsObserver).Assembly.GetName().Version.ToString(3);
@@ -203,7 +203,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
                     var payload = new Dictionary<string, object>()
                     {
-                        { "client_id", await _getClientIdFunc() },
+                        { "client_id", await _clientIdProvider.GetClientIdAsync() },
                         { "events", new List<object> { eventData } }
                     };
 
