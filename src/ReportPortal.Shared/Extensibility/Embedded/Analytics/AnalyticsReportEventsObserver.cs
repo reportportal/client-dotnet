@@ -68,7 +68,12 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
         {
         }
 
-        internal AnalyticsReportEventsObserver(HttpMessageHandler httpHandler, IClientIdProvider clientIdProvider) : this(clientIdProvider)
+        /// <summary>
+        /// Create an instance of AnalyticsReportEventsObserver object, use provided HttpMessageHandler to construct an HttpClient and provided client ID provider.
+        /// </summary>
+        /// <param name="httpHandler">Http handler to construct a client</param>
+        /// <param name="clientIdProvider">Provider of the client identifier sent with analytics events</param>
+        public AnalyticsReportEventsObserver(HttpMessageHandler httpHandler, IClientIdProvider clientIdProvider) : this(clientIdProvider)
         {
             _httpClient = new HttpClient(httpHandler)
             {

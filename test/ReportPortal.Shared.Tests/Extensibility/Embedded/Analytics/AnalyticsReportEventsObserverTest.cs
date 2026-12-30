@@ -11,7 +11,6 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Threading.Tasks;
 using System.Web;
 using Xunit;
 
@@ -42,8 +41,9 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 return isOk;
             }).Respond(HttpStatusCode.OK);
 
-            var clientIdProvider = new TestClientIdProvider();
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider);
+            var clientIdProvider = new Mock<IClientIdProvider>();
+            clientIdProvider.Setup(p => p.GetClientIdAsync()).ReturnsAsync("test-client-id");
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider.Object);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
@@ -51,7 +51,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             new LaunchReporterBuilder(client).With(extManager).Build(1, 0, 0).Sync();
 
             mockHttpHandler.VerifyNoOutstandingExpectation();
-            clientIdProvider.Calls.Should().Be(1);
+            clientIdProvider.Verify(p => p.GetClientIdAsync(), Times.Once());
         }
 
         [Fact]
@@ -82,7 +82,9 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             var mockHttpHandler = new MockHttpMessageHandler();
             mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, new TestClientIdProvider());
+            var clientIdProvider = new Mock<IClientIdProvider>();
+            clientIdProvider.Setup(p => p.GetClientIdAsync()).ReturnsAsync("test-client-id");
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider.Object);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
@@ -148,17 +150,6 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             ga.Initialize(new ReportEventsSource());
 
             ga.Dispose();
-        }
-
-        private sealed class TestClientIdProvider : IClientIdProvider
-        {
-            public int Calls { get; private set; }
-
-            public Task<string> GetClientIdAsync()
-            {
-                Calls++;
-                return Task.FromResult("test-client-id");
-            }
         }
     }
 }

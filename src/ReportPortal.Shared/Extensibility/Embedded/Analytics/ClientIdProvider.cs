@@ -6,12 +6,22 @@ using System.Threading.Tasks;
 
 namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 {
-    internal sealed class ClientIdProvider : IClientIdProvider
+    /// <summary>
+    /// Stores the client identifier in a properties file, by default <c>~/.rp/rp.properties</c>, shared by ReportPortal agents.
+    /// </summary>
+    public sealed class ClientIdProvider : IClientIdProvider
     {
+        /// <summary>
+        /// Default path to the properties file in the user profile folder.
+        /// </summary>
         public static readonly string FILE_PATH = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
         private const string CLIENT_ID_KEY = "client.id";
         private readonly string _propertiesFilePath;
 
+        /// <summary>
+        /// Creates an instance of ClientIdProvider that reads and writes the client ID in the specified properties file.
+        /// </summary>
+        /// <param name="propertiesFilePath">Path to the properties file.</param>
         public ClientIdProvider(string propertiesFilePath)
         {
             _propertiesFilePath = propertiesFilePath ?? throw new ArgumentNullException(nameof(propertiesFilePath));
