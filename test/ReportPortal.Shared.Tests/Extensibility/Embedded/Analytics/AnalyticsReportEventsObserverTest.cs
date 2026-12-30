@@ -6,11 +6,13 @@ using ReportPortal.Shared.Extensibility.ReportEvents;
 using ReportPortal.Shared.Extensibility.ReportEvents.EventArgs;
 using ReportPortal.Shared.Reporter;
 using ReportPortal.Shared.Tests.Helpers;
-using RichardSzalay.MockHttp;
 using System;
-using System.Linq;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Web;
 using Xunit;
 
@@ -21,36 +23,29 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Fact]
         public void ShouldHaveCorrectFormat()
         {
-            var mockHttpHandler = new MockHttpMessageHandler();
-            mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").With(m =>
-            {
-                var queryParams = m.RequestUri.Query.TrimStart('?').Split('&')
-                .Select(pair => pair.Split(new char[] { '=' }, 2))
-                .ToDictionary(pair => HttpUtility.UrlDecode(pair[0]), pair => pair.Length == 2 ? HttpUtility.UrlDecode(pair[1]) : "");
-                if (queryParams.Count() == 0)
-                {
-                    return false;
-                }
-                var isOk = queryParams.ContainsKey("measurement_id") && queryParams["measurement_id"].StartsWith("G-");
-                isOk = isOk && queryParams.ContainsKey("api_secret") && !string.IsNullOrEmpty(queryParams["api_secret"]);
-                isOk = isOk && m.Content.Headers.ContentType.ToString().StartsWith("application/json");
-                var content = m.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                isOk = isOk && content.Contains("\"client_id\":\"test-client-id\"");
-                isOk = isOk && content.Contains("\"events\":[{\"");
-                isOk = isOk && content.Contains("\"params\":{\"");
-                return isOk;
-            }).Respond(HttpStatusCode.OK);
-
+            var httpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
             var clientIdProvider = new Mock<IClientIdProvider>();
             clientIdProvider.Setup(p => p.GetClientIdAsync()).ReturnsAsync("test-client-id");
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider.Object);
+            var analyticsObserver = new AnalyticsReportEventsObserver(httpHandler, clientIdProvider.Object);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
             var client = new MockServiceBuilder().Build().Object;
             new LaunchReporterBuilder(client).With(extManager).Build(1, 0, 0).Sync();
 
-            mockHttpHandler.VerifyNoOutstandingExpectation();
+            var request = httpHandler.Requests.Should().ContainSingle().Subject;
+            request.Method.Should().Be(HttpMethod.Post);
+            request.Uri.GetLeftPart(UriPartial.Path).Should().Be("https://www.google-analytics.com/mp/collect");
+
+            var queryParams = HttpUtility.ParseQueryString(request.Uri.Query);
+            queryParams["measurement_id"].Should().StartWith("G-");
+            queryParams["api_secret"].Should().NotBeNullOrEmpty();
+
+            request.ContentType.Should().StartWith("application/json");
+            request.Content.Should().Contain("\"client_id\":\"test-client-id\"");
+            request.Content.Should().Contain("\"events\":[{\"");
+            request.Content.Should().Contain("\"params\":{\"");
+
             clientIdProvider.Verify(p => p.GetClientIdAsync(), Times.Once());
         }
 
@@ -68,7 +63,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Fact]
         public void ShouldRejectNullClientIdProvider()
         {
-            using (var handler = new MockHttpMessageHandler())
+            using (var handler = new RecordingHttpMessageHandler(HttpStatusCode.OK))
             {
                 Action act = () => new AnalyticsReportEventsObserver(handler, null);
 
@@ -79,27 +74,22 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Fact]
         public void ShouldNotThrow()
         {
-            var mockHttpHandler = new MockHttpMessageHandler();
-            mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
-
+            var httpHandler = new RecordingHttpMessageHandler(HttpStatusCode.InternalServerError);
             var clientIdProvider = new Mock<IClientIdProvider>();
             clientIdProvider.Setup(p => p.GetClientIdAsync()).ReturnsAsync("test-client-id");
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider.Object);
+            var analyticsObserver = new AnalyticsReportEventsObserver(httpHandler, clientIdProvider.Object);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
             var client = new MockServiceBuilder().Build().Object;
             new LaunchReporterBuilder(client).With(extManager).Build(1, 0, 0).Sync();
 
-            mockHttpHandler.VerifyNoOutstandingExpectation();
+            httpHandler.Requests.Should().ContainSingle();
         }
 
         [Fact]
         public void ShouldDefineConsumer()
         {
-            var mockHttpHandler = new MockHttpMessageHandler();
-            mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
-
             AnalyticsReportEventsObserver.DefineConsumer("agent1", "5.0");
 
             AnalyticsReportEventsObserver.AgentName.Should().Be("agent1");
@@ -109,9 +99,6 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Fact]
         public void ShouldDefineConsumerWithEmptyAgentName()
         {
-            var mockHttpHandler = new MockHttpMessageHandler();
-            mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
-
             AnalyticsReportEventsObserver.DefineConsumer(null);
 
             AnalyticsReportEventsObserver.AgentName.Should().Be("ReportPortal.Shared.Tests");
@@ -150,6 +137,41 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             ga.Initialize(new ReportEventsSource());
 
             ga.Dispose();
+        }
+
+        private sealed class RecordingHttpMessageHandler : HttpMessageHandler
+        {
+            private readonly HttpStatusCode _statusCode;
+            private readonly ConcurrentQueue<RecordedRequest> _requests = new ConcurrentQueue<RecordedRequest>();
+
+            public RecordingHttpMessageHandler(HttpStatusCode statusCode)
+            {
+                _statusCode = statusCode;
+            }
+
+            public IReadOnlyCollection<RecordedRequest> Requests => _requests.ToArray();
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                // Content is read here because HttpClient on .NET Framework disposes it after sending.
+                _requests.Enqueue(new RecordedRequest
+                {
+                    Method = request.Method,
+                    Uri = request.RequestUri,
+                    ContentType = request.Content?.Headers.ContentType?.ToString(),
+                    Content = request.Content == null ? null : await request.Content.ReadAsStringAsync()
+                });
+
+                return new HttpResponseMessage(_statusCode);
+            }
+        }
+
+        private sealed class RecordedRequest
+        {
+            public HttpMethod Method { get; set; }
+            public Uri Uri { get; set; }
+            public string ContentType { get; set; }
+            public string Content { get; set; }
         }
     }
 }
