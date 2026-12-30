@@ -11,10 +11,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
     /// </summary>
     internal sealed class ClientIdProvider : IClientIdProvider
     {
-        /// <summary>
-        /// Default path to the properties file in the user profile folder.
-        /// </summary>
-        public static readonly string FILE_PATH = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
+        internal static readonly string DefaultFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rp", "rp.properties");
         private const string CLIENT_ID_KEY = "client.id";
         private readonly string _propertiesFilePath;
 
