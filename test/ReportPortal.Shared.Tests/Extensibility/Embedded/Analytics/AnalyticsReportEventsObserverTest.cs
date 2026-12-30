@@ -42,7 +42,8 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 return isOk;
             }).Respond(HttpStatusCode.OK);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
+            var clientIdProvider = new TestClientIdProvider();
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, clientIdProvider);
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
@@ -50,11 +51,18 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             new LaunchReporterBuilder(client).With(extManager).Build(1, 0, 0).Sync();
 
             mockHttpHandler.VerifyNoOutstandingExpectation();
+            clientIdProvider.Calls.Should().Be(1);
         }
 
-        private static Task<string> GetTestClientIdAsync()
+        private sealed class TestClientIdProvider : IClientIdProvider
         {
-            return Task.FromResult("test-client-id");
+            public int Calls { get; private set; }
+
+            public Task<string> GetClientIdAsync()
+            {
+                Calls++;
+                return Task.FromResult("test-client-id");
+            }
         }
 
         [Fact]
@@ -75,7 +83,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             {
                 Action act = () => new AnalyticsReportEventsObserver(handler, null);
 
-                act.Should().Throw<ArgumentNullException>().WithParameterName("getClientIdAsync");
+                act.Should().Throw<ArgumentNullException>().WithParameterName("clientIdProvider");
             }
         }
 
@@ -85,7 +93,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             var mockHttpHandler = new MockHttpMessageHandler();
             mockHttpHandler.Expect(HttpMethod.Post, "https://www.google-analytics.com/mp/collect").Respond(HttpStatusCode.InternalServerError);
 
-            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, GetTestClientIdAsync);
+            var analyticsObserver = new AnalyticsReportEventsObserver(mockHttpHandler, new TestClientIdProvider());
             var extManager = new Shared.Extensibility.ExtensionManager();
             extManager.ReportEventObservers.Add(analyticsObserver);
 
