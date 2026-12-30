@@ -9,7 +9,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
     /// <summary>
     /// Stores the client identifier in a properties file, by default <c>~/.rp/rp.properties</c>, shared by ReportPortal agents.
     /// </summary>
-    public sealed class ClientIdProvider : IClientIdProvider
+    internal sealed class ClientIdProvider : IClientIdProvider
     {
         /// <summary>
         /// Default path to the properties file in the user profile folder.
