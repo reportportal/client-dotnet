@@ -51,6 +51,8 @@ namespace ReportPortal.Client.Converters
     [JsonSerializable(typeof(Abstractions.Responses.Project.ProjectResponse))]
     [JsonSerializable(typeof(Abstractions.Responses.Project.PreferenceResponse))]
 
+    [JsonSerializable(typeof(Abstractions.Responses.ServiceInfoResponse))]
+
     partial class ClientSourceGenerationContext : JsonSerializerContext
     {
     }

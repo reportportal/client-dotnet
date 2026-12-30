@@ -51,5 +51,10 @@ namespace ReportPortal.Client.Abstractions
         /// Gets the resource for managing projects.
         /// </summary>
         IProjectResource Project { get; }
+
+        /// <summary>
+        /// Gets the resource for retrieving general service information.
+        /// </summary>
+        IServiceInfoResource ServiceInfo { get; }
     }
 }
