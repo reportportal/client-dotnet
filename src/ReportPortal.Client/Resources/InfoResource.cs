@@ -1,0 +1,20 @@
+using ReportPortal.Client.Abstractions.Resources;
+using ReportPortal.Client.Abstractions.Responses;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ReportPortal.Client.Resources
+{
+    internal sealed class InfoResource : ServiceBaseResource, IInfoResource
+    {
+        public InfoResource(HttpClient httpClient) : base(httpClient, string.Empty)
+        {
+        }
+
+        public async Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        {
+            return await GetAsJsonAsync<InfoResponse>("info", cancellationToken).ConfigureAwait(false);
+        }
+    }
+}

@@ -60,6 +60,7 @@ namespace ReportPortal.Client
             User = new ServiceUserResource(_httpClient, ProjectName);
             UserFilter = new ServiceUserFilterResource(_httpClient, ProjectName);
             Project = new ServiceProjectResource(_httpClient, ProjectName);
+            Info = new InfoResource(_httpClient);
         }
 
         /// <summary>
@@ -93,6 +94,9 @@ namespace ReportPortal.Client
 
         /// <inheritdoc cref="IProjectResource"/>
         public IProjectResource Project { get; }
+
+        /// <inheritdoc cref="IInfoResource"/>
+        public IInfoResource Info { get; }
 
         /// <inheritdoc />
         public void Dispose()

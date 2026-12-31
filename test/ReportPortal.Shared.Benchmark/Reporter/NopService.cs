@@ -29,6 +29,8 @@ namespace ReportPortal.Shared.Benchmark.Reporter
         public IAsyncTestItemResource AsyncTestItem => new NopAsyncTestItemResource();
 
         public IAsyncLogItemResource AsyncLogItem => new NopAsyncLogItemResource();
+
+        public IInfoResource Info { get; } = new NopInfoResource();
     }
 
     public class NopLaunchResource : ILaunchResource
@@ -301,6 +303,16 @@ namespace ReportPortal.Shared.Benchmark.Reporter
         public async Task<LogItemsCreatedResponse> CreateAsync(CreateLogItemRequest[] requests, CancellationToken cancellationToken = default)
         {
             return await Task.FromResult(new LogItemsCreatedResponse());
+        }
+    }
+
+    public class NopInfoResource : IInfoResource
+    {
+        private readonly Task<InfoResponse> _response = Task.FromResult(new InfoResponse());
+
+        public Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        {
+            return _response;
         }
     }
 }
