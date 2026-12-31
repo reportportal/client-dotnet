@@ -108,7 +108,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public async Task ShouldSendNotSetInstanceIdIfServiceInfoFails(bool serviceError)
+        public async Task ShouldSendNotSetInstanceIdIfInfoFails(bool serviceError)
         {
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
@@ -122,7 +122,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             {
                 error = new ServiceException("Service error", HttpStatusCode.InternalServerError, new Uri("https://example.test/api/info"), HttpMethod.Get, "response details");
             }
-            service.Setup(s => s.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).ThrowsAsync(error);
+            service.Setup(s => s.Info.GetAsync(It.IsAny<CancellationToken>())).ThrowsAsync(error);
 
             new LaunchReporterBuilder(service.Object).With(extManager).Build(1, 0, 0).Sync();
             await WaitForAnalyticsAsync(analyticsObserver);
@@ -143,11 +143,11 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             extManager.ReportEventObservers.Add(analyticsObserver);
 
             var service = new MockServiceBuilder().Build();
-            service.Setup(s => s.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ServiceInfoResponse
+            service.Setup(s => s.Info.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new InfoResponse
             {
-                Extensions = new ServiceInfoExtensions
+                Extensions = new InfoExtensions
                 {
-                    Result = new ServiceInfoExtensionsResult { Instance = instance }
+                    Result = new InfoExtensionsResult { ServerDetailsInstance = instance }
                 }
             });
 
@@ -159,7 +159,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         }
 
         [Fact]
-        public async Task ShouldRequestServiceInfoWithCancellableToken()
+        public async Task ShouldRequestInfoWithCancellableToken()
         {
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
@@ -173,13 +173,13 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             await WaitForAnalyticsAsync(analyticsObserver);
 
             AssertAnalyticsRequest(mockHttpHandler);
-            service.Verify(s => s.ServiceInfo.GetAsync(It.Is<CancellationToken>(t => t.CanBeCanceled)), Times.Once);
+            service.Verify(s => s.Info.GetAsync(It.Is<CancellationToken>(t => t.CanBeCanceled)), Times.Once);
         }
 
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public async Task ShouldSendNotSetInstanceIdIfClientServiceCannotProvideServiceInfo(bool legacyClientService)
+        public async Task ShouldSendNotSetInstanceIdIfClientServiceCannotProvideInfo(bool legacyClientService)
         {
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
@@ -191,7 +191,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
             client = new Mock<IClientService>();
             if (!legacyClientService)
             {
-                client.Setup(c => c.ServiceInfo).Returns((IServiceInfoResource)null);
+                client.Setup(c => c.Info).Returns((IInfoResource)null);
             }
             var reporter = new Mock<ILaunchReporter>();
 
@@ -298,10 +298,10 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         }
 
         [Fact]
-        public async Task ShouldWaitForPendingServiceInfoOnLaunchFinishOnlyUpToTimeoutAndSendAfterward()
+        public async Task ShouldWaitForPendingInfoOnLaunchFinishOnlyUpToTimeoutAndSendAfterward()
         {
             var lookupStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var lookupResult = new TaskCompletionSource<ServiceInfoResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var lookupResult = new TaskCompletionSource<InfoResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
             var sent = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK, request => sent.TrySetResult(request.Content));
 
@@ -311,7 +311,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 var configuration = new Mock<IConfiguration>();
                 configuration.Setup(c => c.GetValue("Analytics:Enabled", true)).Returns(true);
                 var client = new Mock<IClientService>();
-                client.Setup(c => c.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).Returns(() =>
+                client.Setup(c => c.Info.GetAsync(It.IsAny<CancellationToken>())).Returns(() =>
                 {
                     lookupStarted.TrySetResult(true);
                     return lookupResult.Task;
@@ -331,11 +331,11 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                     lookupResult.Task.IsCompleted.Should().BeFalse();
                     sent.Task.IsCompleted.Should().BeFalse();
 
-                    lookupResult.SetResult(new ServiceInfoResponse
+                    lookupResult.SetResult(new InfoResponse
                     {
-                        Extensions = new ServiceInfoExtensions
+                        Extensions = new InfoExtensions
                         {
-                            Result = new ServiceInfoExtensionsResult { Instance = "delayed-instance" }
+                            Result = new InfoExtensionsResult { ServerDetailsInstance = "delayed-instance" }
                         }
                     });
 
@@ -346,7 +346,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 }
                 finally
                 {
-                    lookupResult.TrySetResult(new ServiceInfoResponse());
+                    lookupResult.TrySetResult(new InfoResponse());
                 }
             }
         }
@@ -354,7 +354,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         [Fact]
         public async Task ShouldWaitForAnalyticsDeliveryOnLaunchFinish()
         {
-            var lookupResult = new TaskCompletionSource<ServiceInfoResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var lookupResult = new TaskCompletionSource<InfoResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
             using (var observer = new AnalyticsReportEventsObserver(mockHttpHandler) { LaunchFinishWaitTimeout = TimeSpan.FromSeconds(30) })
@@ -363,7 +363,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 var configuration = new Mock<IConfiguration>();
                 configuration.Setup(c => c.GetValue("Analytics:Enabled", true)).Returns(true);
                 var client = new Mock<IClientService>();
-                client.Setup(c => c.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).Returns(lookupResult.Task);
+                client.Setup(c => c.Info.GetAsync(It.IsAny<CancellationToken>())).Returns(lookupResult.Task);
                 var reporter = new Mock<ILaunchReporter>();
                 observer.Initialize(source.Object);
                 source.Raise(s => s.OnBeforeLaunchStarting += null, reporter.Object, new BeforeLaunchStartingEventArgs(client.Object, configuration.Object, null));
@@ -371,11 +371,11 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 var releaseLookup = Task.Run(async () =>
                 {
                     await Task.Delay(300);
-                    lookupResult.SetResult(new ServiceInfoResponse
+                    lookupResult.SetResult(new InfoResponse
                     {
-                        Extensions = new ServiceInfoExtensions
+                        Extensions = new InfoExtensions
                         {
-                            Result = new ServiceInfoExtensionsResult { Instance = "slow-instance" }
+                            Result = new InfoExtensionsResult { ServerDetailsInstance = "slow-instance" }
                         }
                     });
                 });
@@ -389,7 +389,7 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
         }
 
         [Fact]
-        public void ShouldNotRequestServiceInfoIfAnalyticsIsDisabled()
+        public void ShouldNotRequestInfoIfAnalyticsIsDisabled()
         {
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
@@ -405,30 +405,30 @@ namespace ReportPortal.Shared.Tests.Extensibility.Embedded.Analytics
                 source.Raise(s => s.OnBeforeLaunchStarting += null, reporter.Object, new BeforeLaunchStartingEventArgs(client.Object, configuration.Object, null));
                 source.Raise(s => s.OnAfterLaunchFinished += null, reporter.Object, new AfterLaunchFinishedEventArgs(client.Object, configuration.Object));
 
-                client.Verify(c => c.ServiceInfo, Times.Never);
+                client.Verify(c => c.Info, Times.Never);
                 observer.AnalyticsTask.Should().BeNull();
                 mockHttpHandler.Requests.Should().BeEmpty();
             }
         }
 
         [Fact]
-        public async Task ShouldDeliverNotSetInstanceIdBeforeLaunchFinishReturnsIfServiceInfoTimesOutWithDefaults()
+        public async Task ShouldDeliverNotSetInstanceIdBeforeLaunchFinishReturnsIfInfoTimesOutWithDefaults()
         {
             var mockHttpHandler = new RecordingHttpMessageHandler(HttpStatusCode.OK);
 
             using (var observer = new AnalyticsReportEventsObserver(mockHttpHandler))
             {
-                observer.ServiceInfoTimeout.Should().Be(TimeSpan.FromSeconds(3));
+                observer.InfoTimeout.Should().Be(TimeSpan.FromSeconds(3));
                 observer.LaunchFinishWaitTimeout.Should().Be(TimeSpan.FromSeconds(5));
 
                 var source = new Mock<IReportEventsSource>();
                 var configuration = new Mock<IConfiguration>();
                 configuration.Setup(c => c.GetValue("Analytics:Enabled", true)).Returns(true);
                 var client = new Mock<IClientService>();
-                client.Setup(c => c.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).Returns<CancellationToken>(async ct =>
+                client.Setup(c => c.Info.GetAsync(It.IsAny<CancellationToken>())).Returns<CancellationToken>(async ct =>
                 {
                     await Task.Delay(Timeout.Infinite, ct);
-                    return new ServiceInfoResponse();
+                    return new InfoResponse();
                 });
                 var reporter = new Mock<ILaunchReporter>();
                 observer.Initialize(source.Object);

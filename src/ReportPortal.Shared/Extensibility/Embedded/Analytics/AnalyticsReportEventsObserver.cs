@@ -149,7 +149,7 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
             reportEventsSource.OnAfterLaunchFinished += ReportEventsSource_OnAfterLaunchFinished;
         }
 
-        internal TimeSpan ServiceInfoTimeout { get; set; } = TimeSpan.FromSeconds(3);
+        internal TimeSpan InfoTimeout { get; set; } = TimeSpan.FromSeconds(3);
 
         internal TimeSpan LaunchFinishWaitTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
@@ -290,19 +290,19 @@ namespace ReportPortal.Shared.Extensibility.Embedded.Analytics
 
         private async Task<string> GetInstanceIdAsync(Client.Abstractions.IClientService clientService)
         {
-            var serviceInfoResource = clientService?.ServiceInfo;
+            var infoResource = clientService?.Info;
 
-            if (serviceInfoResource == null)
+            if (infoResource == null)
             {
                 return INSTANCE_ID_NOT_SET;
             }
 
             try
             {
-                using (var cts = new CancellationTokenSource(ServiceInfoTimeout))
+                using (var cts = new CancellationTokenSource(InfoTimeout))
                 {
-                    var serviceInfo = await serviceInfoResource.GetAsync(cts.Token).ConfigureAwait(false);
-                    return serviceInfo?.Extensions?.Result?.Instance;
+                    var info= await infoResource.GetAsync(cts.Token).ConfigureAwait(false);
+                    return info?.Extensions?.Result?.ServerDetailsInstance;
                 }
             }
             catch (Exception exp)

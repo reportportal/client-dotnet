@@ -32,11 +32,11 @@ namespace ReportPortal.Shared.Tests.Helpers
             service.Setup(s => s.Launch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
             service.Setup(s => s.AsyncLaunch.FinishAsync(It.IsAny<string>(), It.IsAny<FinishLaunchRequest>(), default)).Returns(() => Task.FromResult(new LaunchFinishedResponse { Link = "http://server:80/path/to/launch" }));
 
-            service.Setup(s => s.ServiceInfo.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new ServiceInfoResponse
+            service.Setup(s => s.Info.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new InfoResponse
             {
-                Extensions = new ServiceInfoExtensions
+                Extensions = new InfoExtensions
                 {
-                    Result = new ServiceInfoExtensionsResult { Instance = "test-instance-uuid" }
+                    Result = new InfoExtensionsResult { ServerDetailsInstance = "test-instance-uuid" }
                 }
             });
 

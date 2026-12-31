@@ -5,12 +5,12 @@ namespace ReportPortal.Client.Abstractions.Responses
     /// <summary>
     /// Represents the response from the /api/info endpoint.
     /// </summary>
-    public class ServiceInfoResponse
+    public class InfoResponse
     {
         /// <summary>
         /// Gets or sets the service extensions information.
         /// </summary>
         [JsonPropertyName("extensions")]
-        public ServiceInfoExtensions Extensions { get; set; }
+        public InfoExtensions Extensions { get; set; }
     }
 }

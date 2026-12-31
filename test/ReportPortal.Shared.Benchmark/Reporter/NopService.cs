@@ -30,7 +30,7 @@ namespace ReportPortal.Shared.Benchmark.Reporter
 
         public IAsyncLogItemResource AsyncLogItem => new NopAsyncLogItemResource();
 
-        public IServiceInfoResource ServiceInfo { get; } = new NopServiceInfoResource();
+        public IInfoResource Info { get; } = new NopInfoResource();
     }
 
     public class NopLaunchResource : ILaunchResource
@@ -306,11 +306,11 @@ namespace ReportPortal.Shared.Benchmark.Reporter
         }
     }
 
-    public class NopServiceInfoResource : IServiceInfoResource
+    public class NopInfoResource : IInfoResource
     {
-        private readonly Task<ServiceInfoResponse> _response = Task.FromResult(new ServiceInfoResponse());
+        private readonly Task<InfoResponse> _response = Task.FromResult(new InfoResponse());
 
-        public Task<ServiceInfoResponse> GetAsync(CancellationToken cancellationToken = default)
+        public Task<InfoResponse> GetAsync(CancellationToken cancellationToken = default)
         {
             return _response;
         }
